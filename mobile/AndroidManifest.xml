@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.workbuddymonitor"
-    android:versionCode="19"
-    android:versionName="3.6.1">
+    android:versionCode="21"
+    android:versionName="3.8.0">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
@@ -53,9 +53,14 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info" />
         </receiver>
+        <!-- DeepSeek 余额不再单独出小组件：它作为一行并入上面这个 WorkBuddy 小组件（见 WbWidget#setDeepSeekLine） -->
 
         <receiver
             android:name=".TickReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".ds.DsTickReceiver"
             android:exported="false" />
 
         <receiver

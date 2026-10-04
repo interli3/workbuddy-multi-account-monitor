@@ -14,7 +14,10 @@
 - 汇总余额、套餐周期、今日消耗、本月消耗和任务流水。
 - 对 CN 账号执行幂等每日签到，已签到会安全跳过。
 - Windows 09:00、21:00 与登录后补签；执行前自动验证并同步所有已导入账号的本地登录态。
-- Android App 提供概览、账号、记录、健康度和风险提醒。
+- Android App 提供概览、账号、记录、健康度和风险提醒（深色玻璃主题）。
+- App 内新增 **DeepSeek 余额**页（第 4 个标签页）：手机**直连 DeepSeek 官方余额接口**，**电脑关机也能查**；与 WorkBuddy 积分各用一套偏好存储、采样历史、闹钟与通知渠道，两本账互不干扰。
+- 桌面小组件底部多一行 DeepSeek 余额与今日消耗（蓝紫色，与 WorkBuddy 的青蓝一眼区分）。
+- DeepSeek 的「消耗」由两次采样之间的余额下降推算（官方没有用量接口）；样本跨度不足 6 小时时明确显示「样本不足」，不做线性外推的假精度。
 - Android 桌面小组件显示余额、签到和任务状态。
 - 局域网 HTTP 优先，外网可选 MQTT 会合点。
 - 登录令牌只保存在本机，不写入 APK。
@@ -114,7 +117,7 @@ python mobile/build_apk.py --clean
 
 输出为 `mobile/out/wbmon.apk`。首次构建会在本机生成独立签名密钥和随机密码；请自行备份，丢失后无法覆盖升级原 APK。自己配置后构建的 APK 已内置本机局域网地址和伴侣服务令牌，但不会包含 WorkBuddy 登录令牌。
 
-如果使用 GitHub Release 中不绑定任何电脑的通用 APK，它不会包含维护者的地址、令牌或 MQTT 主题；请先在电脑运行 `python scripts/configure.py`，再把 App 设置中的“局域网地址”和“伴侣服务令牌”分别填写为 `config.local.json` 的 `lanUrl` 与 `bridgeToken`。你的个人绑定 APK 不应上传到 GitHub，包名为 `paw.baobao.wbmon`；公开通用 APK 的包名为 `io.github.workbuddymonitor`，两者是不同产品包。
+如果使用 GitHub Release 中不绑定任何电脑的通用 APK，它不会包含维护者的地址、令牌或 MQTT 主题；请先在电脑运行 `python scripts/configure.py`，再把 App 设置中的“局域网地址”和“伴侣服务令牌”分别填写为 `config.local.json` 的 `lanUrl` 与 `bridgeToken`。维护者本人的个人绑定 APK 不应上传到 GitHub；本仓库源码与公开通用 APK 的包名统一为 `io.github.workbuddymonitor`。
 
 ### 6. 安装 Windows 自动签到
 

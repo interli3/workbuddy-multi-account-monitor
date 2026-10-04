@@ -12,7 +12,7 @@ import socket
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCAL_CONFIG_JAVA = os.path.join(
-    ROOT, "mobile", "java", "paw", "baobao", "wbmon", "LocalConfig.java")
+    ROOT, "mobile", "java", "io", "github", "workbuddymonitor", "LocalConfig.java")
 CONFIG = os.path.join(ROOT, "config.local.json")
 
 

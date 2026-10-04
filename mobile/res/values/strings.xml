@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">WorkBuddy Monitor</string>
+    <string name="app_name">work buddy工具</string>
     <string name="widget_label">多账号积分</string>
     <string name="title_settings">数据源设置</string>
 
@@ -48,7 +48,7 @@
 
     <!-- 设置页 -->
     <string name="hint_host">伴侣服务地址</string>
-    <string name="hint_token">伴侣服务令牌（config.local.json 的 bridgeToken）</string>
+    <string name="hint_token">访问令牌（可留空）</string>
     <string name="btn_save">保存并刷新</string>
     <string name="btn_test">测试连接</string>
     <string name="lbl_interval">自动刷新间隔</string>

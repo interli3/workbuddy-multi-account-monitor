@@ -28,16 +28,22 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
 
-    private static final int C_TEXT = 0xFF14213D;
-    private static final int C_DIM = 0xFF5F6F89;
-    private static final int C_FAINT = 0xFF8A97AA;
-    private static final int C_ACCENT = 0xFF397FF5;
-    private static final int C_ACCENT_DEEP = 0xFF2765CC;
-    private static final int C_BLUE = 0xFF5B8FF9;
-    private static final int C_WARN = 0xFFB45309;
-    private static final int C_DANGER = 0xFFE11D48;
+    // 深色玻璃主题配色（2026-09-28 改版）：深底 + 反白三级文字 + 霓虹青蓝
+    // 注意：C_ACCENT_DEEP 在深色主题下取"更亮"的一档，保证深底小字可读
+    private static final int C_TEXT = 0xFFEAF4FF;
+    private static final int C_DIM = 0xB3D8E8F8;
+    private static final int C_FAINT = 0x8A9BB8D0;
+    private static final int C_ACCENT = 0xFF4FA3FF;
+    private static final int C_ACCENT_DEEP = 0xFF8FD4FF;
+    private static final int C_BLUE = 0xFF5FA8FF;
+    private static final int C_WARN = 0xFFFFC46B;
+    private static final int C_DANGER = 0xFFFF8A9B;
 
     private static final String MASK = "\u2022\u2022\u2022";
+
+    /** 供外部（DeepSeek 小组件 / 通知）指定进来后打开哪个 Tab。3 = DeepSeek。 */
+    public static final String EXTRA_OPEN_TAB = "io.github.workbuddymonitor.OPEN_TAB";
+    public static final int TAB_DEEPSEEK = 3;
 
     private View dotStatus;
     private TextView tvGreet, tvStatus, tvFresh, tvCloudTag;
@@ -45,9 +51,15 @@ public class MainActivity extends Activity {
     private TextView tvScore, tvScoreWord, tvScoreWhy;
     private MiniChart chart7d;
     private TextView tvActiveCount, tvAccCount, tvFlowCount, tvFlowAllCount, tvRecentCount, tvInsightCount, tvFootNote;
-    private TextView tabOverview, tabAccounts, tabHistory;
+    private TextView tabOverview, tabAccounts, tabHistory, tabDeepSeek;
     private LinearLayout boxInsight, boxInsightHead, boxInsightPanel, boxHealthAccounts, boxActive, boxAccounts, boxFlow, boxFlowAll, boxRecent;
     private LinearLayout pageOverview, pageAccounts, pageHistory;
+    /** DeepSeek 余额页的根容器（第 4 个 Tab） */
+    private LinearLayout pageDeepSeek;
+    /** 切到 DeepSeek 页时要收起的 WorkBuddy 区块（状态行 / 余额大卡 / 页脚） */
+    private View headWb, heroWb;
+    /** DeepSeek 余额页控制器：另一套数据、另一条刷新链，与 WorkBuddy 积分互不干扰 */
+    private io.github.workbuddymonitor.ds.DsPage dsPage;
     private ImageButton btnRefresh, btnSettings, btnPrivacy;
     private ScrollView mainScroll;
 
@@ -117,10 +129,21 @@ public class MainActivity extends Activity {
         tabOverview = findViewById(R.id.tabOverview);
         tabAccounts = findViewById(R.id.tabAccounts);
         tabHistory = findViewById(R.id.tabHistory);
+        tabDeepSeek = findViewById(R.id.tabDeepSeek);
         pageOverview = findViewById(R.id.pageOverview);
         pageAccounts = findViewById(R.id.pageAccounts);
         pageHistory = findViewById(R.id.pageHistory);
+        pageDeepSeek = findViewById(R.id.dsPageRoot);
+        headWb = findViewById(R.id.headWb);
+        heroWb = findViewById(R.id.heroWb);
         mainScroll = findViewById(R.id.mainScroll);
+
+        dsPage = new io.github.workbuddymonitor.ds.DsPage(this);
+        dsPage.bind(pageDeepSeek);
+        // 概览页里也放一张 DeepSeek 摘要卡，点它跳到 DeepSeek 页
+        dsPage.bindOverview(findViewById(R.id.dsOvCard), new Runnable() {
+            public void run() { showPage(TAB_DEEPSEEK); }
+        });
 
         btnRefresh = findViewById(R.id.btnRefresh);
         btnSettings = findViewById(R.id.btnSettings);
@@ -147,23 +170,47 @@ public class MainActivity extends Activity {
         tabOverview.setOnClickListener(v -> showPage(0));
         tabAccounts.setOnClickListener(v -> showPage(1));
         tabHistory.setOnClickListener(v -> showPage(2));
+        tabDeepSeek.setOnClickListener(v -> showPage(3));
         tvFlowCount.setOnClickListener(v -> showPage(2));
 
         tvGreet.setText("用量中心");
         renderCache();
         load();
+
+        // 从 DeepSeek 小组件 / 通知进来时直接落到第 4 个 Tab
+        if (getIntent() != null && getIntent().getIntExtra(EXTRA_OPEN_TAB, -1) == TAB_DEEPSEEK) {
+            showPage(TAB_DEEPSEEK);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent != null && intent.getIntExtra(EXTRA_OPEN_TAB, -1) == TAB_DEEPSEEK) {
+            showPage(TAB_DEEPSEEK);
+        }
     }
 
     private void showPage(int page) {
         pageOverview.setVisibility(page == 0 ? View.VISIBLE : View.GONE);
         pageAccounts.setVisibility(page == 1 ? View.VISIBLE : View.GONE);
         pageHistory.setVisibility(page == 2 ? View.VISIBLE : View.GONE);
-        TextView[] tabs = {tabOverview, tabAccounts, tabHistory};
+        pageDeepSeek.setVisibility(page == 3 ? View.VISIBLE : View.GONE);
+
+        // DeepSeek 是另一本账：切到它时把 WorkBuddy 的状态行 / 余额大卡 / 页脚一并收起，
+        // 避免两套金额同屏出现，让人分不清哪个是哪个。
+        boolean wb = page != TAB_DEEPSEEK;
+        headWb.setVisibility(wb ? View.VISIBLE : View.GONE);
+        heroWb.setVisibility(wb ? View.VISIBLE : View.GONE);
+        tvFootNote.setVisibility(wb ? View.VISIBLE : View.GONE);
+
+        TextView[] tabs = {tabOverview, tabAccounts, tabHistory, tabDeepSeek};
         for (int i = 0; i < tabs.length; i++) {
             boolean active = i == page;
             tabs[i].setBackgroundResource(active ? R.drawable.bg_segment_active : R.drawable.bg_segment_idle);
             tabs[i].setTextColor(active ? C_ACCENT_DEEP : C_DIM);
         }
+        if (page == TAB_DEEPSEEK && dsPage != null) dsPage.onShown();
         mainScroll.post(() -> mainScroll.smoothScrollTo(0, 0));
     }
 
@@ -175,11 +222,19 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(fresh);
         ui.postDelayed(tick, Math.max(Store.interval(this), 15_000L));
         ui.post(fresh);
+        // 回到前台时同步刷新 DeepSeek 页（只读缓存；联网刷新由它自己的节拍控制）
+        if (dsPage != null) dsPage.render();
         // 每次打开 App 都重新武装后台刷新链。
         // 历史上刷新链只在"拉取成功""开机""覆盖安装"时才续期，一旦被系统打断，
         // 小组件会永久停在旧快照上；这里让"打开 App"成为无条件自愈动作。
         try {
             Scheduler.schedule(this);
+        } catch (Throwable ignore) {
+        }
+        // DeepSeek 那条刷新链同理必须自愈：am force-stop / 系统清理会把闹钟一起清掉，
+        // 只在设置里排一次程的话，采样会永久停摆（与宿主同一类历史事故）。
+        try {
+            io.github.workbuddymonitor.ds.DsScheduler.schedule(this);
         } catch (Throwable ignore) {
         }
     }
@@ -238,6 +293,8 @@ public class MainActivity extends Activity {
                         }
                         Scheduler.schedule(MainActivity.this);
                         WbWidget.pushAll(MainActivity.this);
+                        // DeepSeek 页顺带落一帧本地数据（只读缓存，不联网；联网由它自己的刷新键/闹钟负责）
+                        if (dsPage != null) dsPage.render();
                     }
                 });
             }
@@ -438,7 +495,7 @@ public class MainActivity extends Activity {
         boolean bad = a.disabled || a.expired || (a.error != null && a.error.length() > 0)
                 || (pct >= 0 && pct <= 15);
         boolean warn = !bad && pct >= 0 && pct <= 30;
-        int stateColor = bad ? C_DANGER : (warn ? C_WARN : 0xFF139B80);
+        int stateColor = bad ? C_DANGER : (warn ? C_WARN : 0xFF5FE3B4);
 
         TextView state = new TextView(this);
         state.setText(bad ? "需处理" : (warn ? "留意" : "健康"));
@@ -661,7 +718,7 @@ public class MainActivity extends Activity {
             R.drawable.bg_avatar, R.drawable.bg_avatar_blue, R.drawable.bg_avatar_purple,
             R.drawable.bg_avatar_amber, R.drawable.bg_avatar_rose};
     private static final int[] AVATAR_FG = {
-            0xFF047857, 0xFF1D4ED8, 0xFF5B21B6, 0xFF92400E, 0xFF9F1239};
+            0xFF5FE3B4, 0xFF7FC8FF, 0xFFC4A6FF, 0xFFFFC46B, 0xFFFF9EB0};
 
     private void renderAccounts(Snapshot s) {
         boxAccounts.removeAllViews();
@@ -820,7 +877,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < n; i++) {
             Snapshot.Flow it = f.get(i);
             String right = privacy ? MASK : ("-" + fmtNum(Math.abs(it.delta)));
-            // 主文案前标注归属账号（如「示例账号 A · 示例任务」），
+            // 主文案前标注归属账号（如「某账号 · 自动签到咨询」），
             // 账号名放在最前，标题再长截断也能一眼看出这是哪个账号的变动。
             String main;
             if (it.account.length() > 0) {

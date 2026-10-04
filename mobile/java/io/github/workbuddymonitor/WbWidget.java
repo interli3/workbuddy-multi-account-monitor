@@ -26,6 +26,7 @@ public class WbWidget extends AppWidgetProvider {
     private static final int C_TEXT = 0xFFFFFFFF;    // 主文字（纯白）
     private static final int C_DIM = 0xFFC7D0DC;     // 次要文字（浅灰）
     private static final int C_FAINT = 0xFF9AA6B8;   // 弱化文字（中浅灰）
+    private static final int C_DS = 0xFFB9C6FF;      // DeepSeek 那一行的蓝紫（与 WorkBuddy 的青蓝区分）
 
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         // 任何意外都不应阻断系统把小组件添加到桌面（部分 OEM 桌面在 onUpdate 抛异常时会直接报「无法添加微件」）
@@ -118,7 +119,7 @@ public class WbWidget extends AppWidgetProvider {
             h = opt.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
         }
         boolean big = (w >= 220 || h >= 110);
-        RemoteViews rv = new RemoteViews(c.getPackageName(), big ? R.layout.widget_medium : R.layout.widget_small);
+        RemoteViews rv = new RemoteViews(c.getPackageName(), big ? R.layout.widget_medium2 : R.layout.widget_small2);
 
         if (s == null) {
             rv.setTextViewText(R.id.wBalance, "--");
@@ -236,6 +237,9 @@ public class WbWidget extends AppWidgetProvider {
             }
         }
 
+        // ---- DeepSeek 余额：在原有内容下面加的一行 ----
+        setDeepSeekLine(c, rv);
+
         Intent click = new Intent(c, WbWidget.class);
         click.setAction(ACTION_CLICK);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
@@ -244,6 +248,64 @@ public class WbWidget extends AppWidgetProvider {
         rv.setOnClickPendingIntent(R.id.widgetRoot, pi);
 
         m.updateAppWidget(id, rv);
+    }
+
+    /**
+     * DeepSeek 余额行（小组件底部那一行）。
+     *
+     * 数据来自手机直连的 DeepSeek 官方接口，与上面的 WorkBuddy 积分是两本账。
+     * 这里只读本地缓存，不联网；采样由 DeepSeek 自己的闹钟节拍负责，采完会回调
+     * {@link #renderAllFromCache} 立刻把这一行刷新出来。
+     */
+    private static void setDeepSeekLine(Context c, RemoteViews rv) {
+        try {
+            io.github.workbuddymonitor.ds.Stats st = io.github.workbuddymonitor.ds.DsRefreshTask.cached(c);
+            io.github.workbuddymonitor.ds.DsPrefs p = new io.github.workbuddymonitor.ds.DsPrefs(c);
+            if (!st.hasKey) {
+                rv.setTextViewText(R.id.wDeepSeek, "DeepSeek 未配置 API Key");
+                rv.setTextColor(R.id.wDeepSeek, C_FAINT);
+            } else if (!st.hasData) {
+                rv.setTextViewText(R.id.wDeepSeek, "DeepSeek 等待首次采样");
+                rv.setTextColor(R.id.wDeepSeek, C_WARN);
+            } else {
+                boolean stale = io.github.workbuddymonitor.ds.DsWidgets.isStale(c, st, p);
+                String sym = st.currencySymbol();
+                if (stale) {
+                    // 过期数据绝不冒充实时值
+                    rv.setTextViewText(R.id.wDeepSeek, "DeepSeek " + sym + fmt2(st.current)
+                            + " · " + MainActivity.fmtAgo(System.currentTimeMillis() - st.lastTs));
+                    rv.setTextColor(R.id.wDeepSeek, C_WARN);
+                } else {
+                    rv.setTextViewText(R.id.wDeepSeek, "DeepSeek " + sym + fmt2(st.current)
+                            + " · 今日 −" + sym + fmt2(st.todaySpend));
+                    rv.setTextColor(R.id.wDeepSeek, C_DS);
+                }
+            }
+        } catch (Throwable t) {
+            // 记日志：这一行要是没渲染出来，必须能从 logcat 看出是"取数失败"还是"控件找不到"
+            android.util.Log.w("wbmon", "ds widget line failed: " + t, t);
+            try {
+                rv.setTextViewText(R.id.wDeepSeek, "");
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static String fmt2(double v) {
+        return String.format(java.util.Locale.CHINA, "%.2f", v);
+    }
+
+    /** 只重绘、不联网。DeepSeek 采样成功后用它把小组件底部那一行立刻刷新。 */
+    public static void renderAllFromCache(Context c) {
+        try {
+            Store.migrate(c);
+            AppWidgetManager m = AppWidgetManager.getInstance(c);
+            int[] ids = m.getAppWidgetIds(new ComponentName(c, WbWidget.class));
+            Snapshot s = readCache(c);
+            for (int id : ids) render(c, m, id, s);
+        } catch (Throwable t) {
+            android.util.Log.w("wbmon", "widget cache render failed: " + t, t);
+        }
     }
 
     /** 与小组件共享的健康度算法（避免依赖 Activity） */

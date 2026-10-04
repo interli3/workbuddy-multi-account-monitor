@@ -18,9 +18,10 @@ public class MiniChart extends View {
     private final Paint pBase = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rf = new RectF();
 
-    private static final int C_IDLE = 0xFFDCE7F3;
-    private static final int C_HOT = 0xFF5B8FF9;
-    private static final int C_BASE = 0x667587A3;
+    // 深色玻璃主题（2026-09-28）：柱体走亮蓝，基线/空态走淡白
+    private static final int C_IDLE = 0x33FFFFFF;
+    private static final int C_HOT = 0xFF7FC8FF;
+    private static final int C_BASE = 0x33FFFFFF;
 
     public MiniChart(Context c) { super(c); init(); }
     public MiniChart(Context c, AttributeSet a) { super(c, a); init(); }
@@ -73,7 +74,7 @@ public class MiniChart extends View {
         for (int i = 0; i < n; i++) {
             float t = values[i] / max;
             float bh = Math.max(dp(3), t * (h - dp(6)));
-            pBar.setColor(i == hot ? C_HOT : (t > 0.02f ? 0xFFBBD3FA : C_IDLE));
+            pBar.setColor(i == hot ? C_HOT : (t > 0.02f ? 0x8A5FA8FF : C_IDLE));
             rf.set(x, baseY - bh, x + bw, baseY);
             cv.drawRoundRect(rf, dp(2.5f), dp(2.5f), pBar);
             x += bw + gap(n, w);

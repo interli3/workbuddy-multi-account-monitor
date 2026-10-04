@@ -18,9 +18,10 @@ public class RingView extends View {
     private Paint track, fill;
     private final RectF oval = new RectF();
     private int stroke;
-    private int cStart = 0xFF4ECBA0;
-    private int cEnd = 0xFF4DA3FF;
-    private static final int C_TRACK = 0xFF1B2536;
+    // 深色玻璃主题（2026-09-28）：底槽改半透明白，弧线走薄荷青 -> 亮蓝
+    private int cStart = 0xFF5FE3B4;
+    private int cEnd = 0xFF7FC8FF;
+    private static final int C_TRACK = 0x33FFFFFF;
 
     public RingView(Context c) { super(c); init(); }
     public RingView(Context c, AttributeSet a) { super(c, a); init(); }

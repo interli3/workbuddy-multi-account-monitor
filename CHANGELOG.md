@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.8.0 - 2026-10-04
+
+- Add a **DeepSeek balance** section as a fourth tab. The phone calls the official DeepSeek balance endpoint directly, so this part keeps working even when the desktop is off.
+- Add a DeepSeek line to the **bottom of the existing desktop widget** — balance plus today's spend, in a distinct blue-violet so it never reads as WorkBuddy credit.
+- Keep the two ledgers strictly separate: own preferences file, own sampling history, own alarm chain, own notification channel.
+- Show a DeepSeek summary card on the overview page so both accounts are visible at a glance.
+- DeepSeek spend is derived from balance deltas between samples (the official API exposes no usage endpoint); samples shorter than 6 hours are reported as "not enough data" instead of extrapolating a fake runway.
+- Compact the widget layout so the account rows that were previously clipped by the 4×2 cell are visible again.
+
+## 3.7.0 - 2026-09-28
+
+- Replace the light glass UI with a **dark glass** theme: deep base, translucent cards, neon cyan-blue accents.
+- Skin-only change — the layout structure and information architecture are unchanged.
+- Fix the settings Spinner collapsing to zero height under a dark theme by shipping a private item layout instead of relying on the system one.
+
 ## 3.6.2 - 2026-09-20
 
 - Isolate WorkBuddy/WorkDaddy envelope-wrapped credentials instead of crashing the bridge snapshot service.

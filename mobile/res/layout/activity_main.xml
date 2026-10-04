@@ -18,7 +18,7 @@
                         android:layout_height="wrap_content" android:text="用量中心"
                         android:textColor="@color/text" android:textSize="21sp" android:textStyle="bold"
                         android:fontFamily="sans-serif-medium" android:includeFontPadding="false" />
-                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <LinearLayout android:id="@+id/headWb" android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:layout_marginTop="7dp" android:orientation="horizontal" android:gravity="center_vertical">
                         <View android:id="@+id/dotStatus" android:layout_width="7dp" android:layout_height="7dp"
                             android:background="@drawable/dot_off" />
@@ -43,7 +43,7 @@
                     android:padding="9dp" android:contentDescription="@string/lbl_settings" />
             </LinearLayout>
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            <LinearLayout android:id="@+id/heroWb" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="horizontal" android:background="@drawable/bg_liquid_glass"
                 android:elevation="5dp" android:padding="18dp">
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
@@ -96,10 +96,54 @@
                     android:layout_height="match_parent" android:layout_weight="1" android:gravity="center"
                     android:text="记录" android:textSize="12.5sp" android:textStyle="bold"
                     android:textColor="@color/text_dim" android:background="@drawable/bg_segment_idle" />
+                <TextView android:id="@+id/tabDeepSeek" android:layout_width="0dp"
+                    android:layout_height="match_parent" android:layout_weight="1" android:gravity="center"
+                    android:text="DeepSeek" android:textSize="12sp" android:textStyle="bold"
+                    android:textColor="@color/text_dim" android:background="@drawable/bg_segment_idle" />
             </LinearLayout>
 
             <LinearLayout android:id="@+id/pageOverview" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical">
+
+            <!-- 概览页里的 DeepSeek 摘要：与上面的 WorkBuddy 余额并排可见，
+                 但配色（蓝紫）与来源明确区分；点它直接进 DeepSeek 页。 -->
+            <LinearLayout android:id="@+id/dsOvCard" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="14dp"
+                android:orientation="horizontal" android:gravity="center_vertical"
+                android:background="@drawable/bg_liquid_glass" android:elevation="3dp"
+                android:padding="16dp">
+
+                <View android:id="@+id/dsOvDot" android:layout_width="7dp" android:layout_height="7dp"
+                    android:background="@drawable/dot_off" />
+
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:layout_marginStart="9dp" android:orientation="vertical">
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:text="DeepSeek 余额"
+                            android:textColor="@color/text_dim" android:textSize="12sp" />
+                        <TextView android:id="@+id/dsOvStatus" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:text="" android:maxLines="1"
+                            android:ellipsize="end" android:textColor="@color/text_faint" android:textSize="10.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp" android:orientation="horizontal" android:gravity="bottom">
+                        <TextView android:id="@+id/dsOvBalance" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:text="—"
+                            android:textColor="@color/ds_brand" android:textSize="24sp" android:textStyle="bold"
+                            android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"
+                            android:includeFontPadding="false" />
+                        <TextView android:id="@+id/dsOvToday" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:layout_marginStart="12dp"
+                            android:layout_marginBottom="3dp" android:text=""
+                            android:textColor="@color/warn" android:textSize="12.5sp" android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="14dp" android:orientation="vertical"
                 android:background="@drawable/bg_liquid_glass" android:elevation="3dp" android:padding="16dp">
@@ -220,6 +264,9 @@
                 android:layout_height="wrap_content" android:orientation="vertical"
                 android:background="@drawable/bg_liquid_glass" android:padding="14dp" />
             </LinearLayout>
+
+            <!-- 第 4 个 Tab：DeepSeek 余额（独立于 WorkBuddy 积分，数据来自 DeepSeek 官方接口） -->
+            <include layout="@layout/ds_page" />
 
             <TextView android:id="@+id/tvFootNote" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text=""

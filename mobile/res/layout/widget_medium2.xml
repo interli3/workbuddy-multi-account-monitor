@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 小尺寸小组件：纯透明背景 + 浅色文字/深色光晕（深浅壁纸都可读），余额 + 当前执行任务 -->
+<!-- 中尺寸小组件：纯透明背景 + 浅色文字/深色光晕（深浅壁纸都可读），概览 + 当前执行任务 + 账号明细 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@drawable/bg_card_transparent"
-    android:padding="13dp">
+    android:padding="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -27,7 +27,7 @@
             android:layout_marginStart="7dp"
             android:text="work buddy工具"
             android:textColor="@color/wtext_dim"
-            android:textSize="11.5sp"
+            android:textSize="12sp"
             android:textStyle="bold"
             android:shadowColor="#A6000000"
             android:shadowDx="0"
@@ -40,7 +40,7 @@
             android:layout_height="wrap_content"
             android:text="--:--"
             android:textColor="@color/wtext_faint"
-            android:textSize="10.5sp"
+            android:textSize="11sp"
             android:shadowColor="#A6000000"
             android:shadowDx="0"
             android:shadowDy="1"
@@ -52,7 +52,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="bottom"
-        android:layout_marginTop="3dp">
+        android:layout_marginTop="5dp">
 
         <TextView
             android:id="@+id/wBalance"
@@ -60,7 +60,7 @@
             android:layout_height="wrap_content"
             android:text="--"
             android:textColor="@color/wmint"
-            android:textSize="26sp"
+            android:textSize="25sp"
             android:textStyle="bold"
             android:includeFontPadding="false"
             android:shadowColor="#A6000000"
@@ -70,13 +70,15 @@
 
         <TextView
             android:id="@+id/wRunning"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:layout_marginStart="8dp"
-            android:layout_marginBottom="3dp"
+            android:layout_marginBottom="4dp"
+            android:gravity="end"
             android:text=""
             android:textColor="@color/wpurple"
-            android:textSize="10.5sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             android:shadowColor="#A6000000"
             android:shadowDx="0"
@@ -91,7 +93,23 @@
         android:layout_marginTop="2dp"
         android:text=""
         android:textColor="@color/wtext_dim"
-        android:textSize="10.5sp"
+        android:textSize="11sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:shadowColor="#A6000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2.5" />
+
+    <TextView
+        android:id="@+id/wMonth"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:text=""
+        android:textColor="@color/wtext"
+        android:textSize="11.5sp"
+        android:textStyle="bold"
         android:maxLines="1"
         android:ellipsize="end"
         android:shadowColor="#A6000000"
@@ -104,7 +122,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginTop="7dp">
+        android:layout_marginTop="6dp">
 
         <TextView
             android:id="@+id/wTaskDot"
@@ -112,7 +130,7 @@
             android:layout_height="wrap_content"
             android:text="\u25b6"
             android:textColor="@color/wmint"
-            android:textSize="9sp"
+            android:textSize="10sp"
             android:shadowColor="#A6000000"
             android:shadowDx="0"
             android:shadowDy="1"
@@ -123,10 +141,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="5dp"
+            android:layout_marginStart="6dp"
             android:text=""
             android:textColor="@color/wtext"
-            android:textSize="11.5sp"
+            android:textSize="12.5sp"
             android:textStyle="bold"
             android:maxLines="1"
             android:ellipsize="end"
@@ -139,10 +157,10 @@
             android:id="@+id/wTaskPct"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="5dp"
+            android:layout_marginStart="6dp"
             android:text=""
             android:textColor="@color/wmint"
-            android:textSize="10.5sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             android:shadowColor="#A6000000"
             android:shadowDx="0"
@@ -151,12 +169,75 @@
     </LinearLayout>
 
     <TextView
-        android:id="@+id/wMonth"
+        android:id="@+id/wTask2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
+        android:layout_marginTop="4dp"
         android:text=""
         android:textColor="@color/wtext_dim"
+        android:textSize="11sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:shadowColor="#A6000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2.5" />
+
+    <!-- DeepSeek 余额：紧跟在「当前任务」下面 —— 这是小组件可视区的最后一行，
+         再往下的账号/汇总行在 4×2 格子里会被裁掉，所以必须放在这里才看得见 -->
+    <TextView
+        android:id="@+id/wDeepSeek"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text=""
+        android:textColor="@color/ds_wbrand"
+        android:textSize="10.5sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:shadowColor="#A6000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2.5" />
+
+    <TextView
+        android:id="@+id/wAcc1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="11dp"
+        android:text=""
+        android:textColor="@color/wtext"
+        android:textSize="11.5sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:shadowColor="#A6000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2.5" />
+
+    <TextView
+        android:id="@+id/wAcc2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text=""
+        android:textColor="@color/wtext"
+        android:textSize="11.5sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:shadowColor="#A6000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2.5" />
+
+    <TextView
+        android:id="@+id/wSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:text=""
+        android:textColor="@color/wtext_faint"
         android:textSize="10.5sp"
         android:maxLines="1"
         android:ellipsize="end"

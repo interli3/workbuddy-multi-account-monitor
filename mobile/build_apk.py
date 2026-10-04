@@ -68,8 +68,9 @@ def main():
     ap.add_argument("--clean", action="store_true")
     a = ap.parse_args()
 
-    local_config = os.path.join(HERE, "java", "paw", "baobao", "wbmon", "LocalConfig.java")
-    if not os.path.exists(local_config):
+    # LocalConfig 由 scripts/configure.py 生成，包目录可能随版本调整，这里递归查找而不写死路径
+    hits = glob.glob(os.path.join(HERE, "java", "**", "LocalConfig.java"), recursive=True)
+    if not hits:
         raise SystemExit("[未配置] 请先在仓库根目录运行: python scripts/configure.py")
 
     ks_pass = keystore_password()
@@ -100,7 +101,11 @@ def main():
     with open(os.path.join(HERE, "sources.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(os.path.relpath(s, HERE).replace("\\", "/") for s in srcs))
     run([os.path.join(JDK, "bin", "javac.exe"), "-source", "17", "-target", "17", "-nowarn",
-         "-encoding", "UTF-8", "-classpath", AJ, "-d", "obj", "@sources.txt"])
+         "-encoding", "UTF-8",
+         # 强制英文报错：Windows 控制台多为 GBK，javac 的中文报错会被编码问题吞成乱码，
+         # 反而看不到真正错在哪一行（2026-10-04 实测踩到）。
+         "-J-Duser.language=en", "-J-Duser.country=US",
+         "-classpath", AJ, "-d", "obj", "@sources.txt"])
 
     print("[4/7] d8 转 dex")
     run([os.path.join(JDK, "bin", "java.exe"), "-cp", os.path.join(BT, "lib", "d8.jar"),

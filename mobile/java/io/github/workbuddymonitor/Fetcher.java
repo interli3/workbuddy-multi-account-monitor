@@ -41,7 +41,7 @@ public class Fetcher {
                 }
 
                 // MQTT 会合点：人在外面也无需知道电脑地址，关机时也能拿到最后快照
-                if (!ok && Store.MQTT_TOPIC.length() > 0) {
+                if (!ok) {
                     if (tryMqtt(c, out, err)) {
                         ok = true;
                         ch = "云端会合点";
@@ -88,7 +88,6 @@ public class Fetcher {
      */
     private static void report(Context c, String channel) {
         try {
-            if (Store.MQTT_TOPIC.length() == 0) return;
             long now = System.currentTimeMillis();
             if (now - Store.lastReport(c) < 300_000L) return;
             Store.setLastReport(c, now);
