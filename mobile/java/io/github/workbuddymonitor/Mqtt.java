@@ -22,16 +22,26 @@ public class Mqtt {
 
     /** 拉取 topic 上最新一条 retain 消息，失败返回 null */
     public static String pull(String host, int port, String topic, int timeoutMs) {
+        return pullPreferFresh(host, port, topic, timeoutMs, 0L);
+    }
+
+    /**
+     * 拉 MQTT 快照。若 maxAgeMs &gt; 0：第一条（通常是 retained 旧报文）如果已经过期，
+     * 继续在超时窗口里等更新的 PUBLISH（电脑恢复后会每隔约 15 秒再推一次）。
+     * 等到新鲜快照就立刻返回；窗口结束仍只有旧报文，才把旧的交回去。
+     */
+    public static String pullPreferFresh(String host, int port, String topic, int timeoutMs, long maxAgeMs) {
         Socket s = new Socket();
         try {
             s.connect(new InetSocketAddress(host, port), Math.min(timeoutMs, 6000));
-            s.setSoTimeout(timeoutMs);
+            // 单次读超时用剩余窗口，避免卡死
             OutputStream os = s.getOutputStream();
             InputStream is = s.getInputStream();
 
             // CONNECT
             os.write(connectPacket("wbmon-app-" + System.currentTimeMillis() % 1000000));
             os.flush();
+            s.setSoTimeout(Math.min(timeoutMs, 8000));
             readPacket(is);   // CONNACK
 
             // SUBSCRIBE
@@ -42,20 +52,31 @@ public class Mqtt {
             // PUBLISH。若把那一包当 SUBACK 读走，retained 快照就被吃掉，只剩超时返回 null，
             // 手机会平白回退到过期缓存。这里按报文类型分发，谁先到都不丢。
 
-            // 等待 retained PUBLISH（QoS0）
+            String last = null;
             long end = System.currentTimeMillis() + timeoutMs;
             while (System.currentTimeMillis() < end) {
-                int h = readByte(is);
-                int type = (h >> 4) & 0x0F;
-                int len = readRemLen(is);
-                byte[] body = readN(is, len);
+                int remain = (int) Math.max(200, end - System.currentTimeMillis());
+                s.setSoTimeout(remain);
+                int h, type, len;
+                byte[] body;
+                try {
+                    h = readByte(is);
+                    type = (h >> 4) & 0x0F;
+                    len = readRemLen(is);
+                    body = readN(is, len);
+                } catch (SocketTimeoutException te) {
+                    break;
+                }
                 if (type == 3) {
                     int tl = ((body[0] & 0xff) << 8) | (body[1] & 0xff);
-                    return new String(body, 2 + tl, body.length - 2 - tl, StandardCharsets.UTF_8);
+                    String payload = new String(body, 2 + tl, body.length - 2 - tl, StandardCharsets.UTF_8);
+                    last = payload;
+                    if (maxAgeMs <= 0 || isFresh(payload, maxAgeMs)) return payload;
+                    // 旧 retained：接着等电脑恢复后的下一帧
                 }
                 // type 2/9 等其它报文忽略，继续等 PUBLISH
             }
-            return null;
+            return last;
         } catch (SocketTimeoutException e) {
             return null;
         } catch (IOException e) {
@@ -99,6 +120,38 @@ public class Mqtt {
         } finally {
             try { s.close(); } catch (IOException ignored) {}
         }
+    }
+
+    /** 轻量读快照里的 ts，避免在传输层依赖完整 Snapshot 解析。 */
+    static boolean isFresh(String json, long maxAgeMs) {
+        if (json == null) return false;
+        long ts = peekTs(json);
+        if (ts <= 0) return false;
+        long age = System.currentTimeMillis() - ts;
+        return age >= 0 && age < maxAgeMs;
+    }
+
+    static long peekTs(String json) {
+        int i = json.indexOf("\"ts\"");
+        if (i < 0) return 0L;
+        int c = json.indexOf(':', i + 4);
+        if (c < 0) return 0L;
+        int j = c + 1;
+        while (j < json.length()) {
+            char ch = json.charAt(j);
+            if (ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '"') { j++; continue; }
+            break;
+        }
+        long v = 0L;
+        boolean any = false;
+        while (j < json.length()) {
+            char ch = json.charAt(j);
+            if (ch < '0' || ch > '9') break;
+            any = true;
+            v = v * 10 + (ch - '0');
+            j++;
+        }
+        return any ? v : 0L;
     }
 
     // ---- 报文构造 ----

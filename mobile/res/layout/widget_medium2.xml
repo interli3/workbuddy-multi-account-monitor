@@ -47,50 +47,47 @@
             android:shadowRadius="2.5" />
     </LinearLayout>
 
+    <!-- WorkBuddy 余额：按账号逐行显示（名字左、积分右），动态生成不写死 -->
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="bottom"
-        android:layout_marginTop="5dp">
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:layout_marginTop="3dp">
 
-        <TextView
-            android:id="@+id/wBalance"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="--"
-            android:textColor="@color/wmint"
-            android:textSize="25sp"
-            android:textStyle="bold"
-            android:includeFontPadding="false"
-            android:shadowColor="#A6000000"
-            android:shadowDx="0"
-            android:shadowDy="1"
-            android:shadowRadius="3" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/wWbName1" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="账号" android:textColor="@color/wtext"
+                android:textSize="12.5sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"
+                android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" />
+            <TextView android:id="@+id/wWbBal1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="—" android:textColor="@color/wmint" android:textSize="13sp" android:textStyle="bold"
+                android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" />
+        </LinearLayout>
 
-        <TextView
-            android:id="@+id/wRunning"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:layout_marginBottom="4dp"
-            android:gravity="end"
-            android:text=""
-            android:textColor="@color/wpurple"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:shadowColor="#A6000000"
-            android:shadowDx="0"
-            android:shadowDy="1"
-            android:shadowRadius="2.5" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="3dp">
+            <TextView android:id="@+id/wWbName2" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="账号" android:textColor="@color/wtext"
+                android:textSize="12.5sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"
+                android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" />
+            <TextView android:id="@+id/wWbBal2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="—" android:textColor="@color/wmint" android:textSize="13sp" android:textStyle="bold"
+                android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" />
+        </LinearLayout>
+
+        <TextView         android:id="@+id/wBalance" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="3dp" android:text="合计 —" android:textColor="#FFC48A"
+            android:textSize="10.5sp" android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2.5" />
+
+        <TextView android:id="@+id/wRunning" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="" android:textColor="@color/wpurple" android:textSize="10.5sp"
+            android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2.5" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/wBalanceHint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="1dp"
         android:text=""
         android:textColor="@color/wtext_dim"
         android:textSize="11sp"
@@ -105,7 +102,7 @@
         android:id="@+id/wMonth"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="2dp"
         android:text=""
         android:textColor="@color/wtext"
         android:textSize="11.5sp"
@@ -122,7 +119,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginTop="6dp">
+        android:layout_marginTop="2dp">
 
         <TextView
             android:id="@+id/wTaskDot"
@@ -172,7 +169,7 @@
         android:id="@+id/wTask2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="2dp"
         android:text=""
         android:textColor="@color/wtext_dim"
         android:textSize="11sp"
@@ -186,12 +183,12 @@
     <!-- DeepSeek 余额：紧跟在「当前任务」下面 —— 这是小组件可视区的最后一行，
          再往下的账号/汇总行在 4×2 格子里会被裁掉，所以必须放在这里才看得见 -->
     <TextView
-        android:id="@+id/wDeepSeek"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text=""
-        android:textColor="@color/ds_wbrand"
+            android:id="@+id/wDeepSeek"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text=""
+            android:textColor="#FFC48A"
         android:textSize="10.5sp"
         android:textStyle="bold"
         android:maxLines="1"
@@ -201,48 +198,48 @@
         android:shadowDy="1"
         android:shadowRadius="2.5" />
 
-    <TextView
-        android:id="@+id/wAcc1"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="11dp"
-        android:text=""
-        android:textColor="@color/wtext"
-        android:textSize="11.5sp"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:shadowColor="#A6000000"
-        android:shadowDx="0"
-        android:shadowDy="1"
-        android:shadowRadius="2.5" />
+    <!-- Grok 本周：独立一块。标题 + 两号各一行（名字左 / 重置中 / 百分比右加粗）。
+         账号由数据动态生成，无数据/过期显示「—」。原来被裁掉的账号/汇总行已移除，杜绝残字。 -->
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:layout_marginTop="6dp">
 
-    <TextView
-        android:id="@+id/wAcc2"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text=""
-        android:textColor="@color/wtext"
-        android:textSize="11.5sp"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:shadowColor="#A6000000"
-        android:shadowDx="0"
-        android:shadowDy="1"
-        android:shadowRadius="2.5" />
+        <TextView             android:id="@+id/wGrokTitle"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Grok 本周剩余" android:textColor="#FFC48A"
+            android:textSize="10.5sp" android:textStyle="bold"
+            android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
 
-    <TextView
-        android:id="@+id/wSummary"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
-        android:text=""
-        android:textColor="@color/wtext_faint"
-        android:textSize="10.5sp"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:shadowColor="#A6000000"
-        android:shadowDx="0"
-        android:shadowDy="1"
-        android:shadowRadius="2.5" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="5dp">
+            <TextView android:id="@+id/wGrokName1" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="" android:textColor="@color/wtext"
+                android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"
+                android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
+            <TextView android:id="@+id/wGrokReset1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginEnd="9dp" android:text="" android:textColor="@color/wtext_faint"
+                android:textSize="10sp" android:maxLines="1"
+                android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
+            <TextView android:id="@+id/wGrokPct1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="—" android:textColor="@color/wmint" android:textSize="12sp"
+                android:textStyle="bold" android:maxLines="1"
+                android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="4dp">
+            <TextView android:id="@+id/wGrokName2" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="" android:textColor="@color/wtext"
+                android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"
+                android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
+            <TextView android:id="@+id/wGrokReset2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginEnd="9dp" android:text="" android:textColor="@color/wtext_faint"
+                android:textSize="10sp" android:maxLines="1"
+                android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
+            <TextView android:id="@+id/wGrokPct2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="—" android:textColor="@color/wmint" android:textSize="12sp"
+                android:textStyle="bold" android:maxLines="1"
+                android:shadowColor="#A6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="2" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

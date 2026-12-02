@@ -194,3 +194,8 @@ python mobile/build_apk.py --clean
 ## License
 
 [MIT](LICENSE)
+
+
+## Optional cloud fallback (3.10+)
+
+If you self-host an endpoint that returns Grok weekly quota or WorkBuddy balances, pass `--grok-cloud-url` and `--wb-cloud-url` to `scripts/configure.py`. Leave them empty (the default) to keep the 3.8.0 behaviour: those values are only fetched when the PC snapshot is unavailable. Today-usage is still only shown from a fresh PC snapshot, never invented from a stale or cloud-only balance.

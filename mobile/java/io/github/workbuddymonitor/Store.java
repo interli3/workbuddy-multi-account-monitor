@@ -22,7 +22,13 @@ public class Store {
     private static final int CFG_VER = 7;
 
     /** 兜底版本号（正常从安装包读取；两者需与 AndroidManifest 同步） */
-    public static final String APP_VER = "3.8.0";
+    public static final String APP_VER = "3.10.2";
+
+    /**
+     * 电脑在线判定：超过这个年龄的桥接 / MQTT 快照视为电脑离线。
+     * 与「数据过期」阈值 staleMs 分开：离线时仍可展示云端余额，但不能把旧的今日消耗当成实时值。
+     */
+    public static final long PC_OFFLINE_MS = 120_000L;
 
     /**
      * 数据新鲜度阈值（毫秒）：超过这个年龄的快照一律视为"过期"。
@@ -60,6 +66,14 @@ public class Store {
 
     /** 与 WorkBuddy 登录令牌无关；仅用于保护电脑端局域网快照接口。 */
     public static final String BRIDGE_TOKEN = LocalConfig.BRIDGE_TOKEN;
+
+    /**
+     * 可选：自建云端用量接口（电脑关机时补 Grok 周额度和 WorkBuddy 余额）。
+     * 通用构建默认留空；需要时由 scripts/configure.py 写入 LocalConfig。
+     * 为空时跳过云端拉取，行为与 3.8.0 一致。
+     */
+    public static final String GROK_CLOUD_URL = LocalConfig.GROK_CLOUD_URL;
+    public static final String WB_CLOUD_URL = LocalConfig.WB_CLOUD_URL;
 
     /** 手机 → 电脑 的状态回报主题（让电脑端能确认手机版本与最后在线时间） */
     public static final String MQTT_TOPIC_APP = MQTT_TOPIC + "/app";

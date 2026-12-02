@@ -50,6 +50,10 @@ def main():
                       help="publish snapshots through the anonymous public MQTT broker")
     mqtt.add_argument("--disable-mqtt", action="store_true",
                       help="disable MQTT even when an earlier local config enabled it")
+    parser.add_argument("--grok-cloud-url", default="",
+                        help="optional self-hosted URL for Grok weekly quota when the PC is off")
+    parser.add_argument("--wb-cloud-url", default="",
+                        help="optional self-hosted URL for WorkBuddy balances when the PC is off")
     parser.add_argument("--no-bridge-auth", action="store_true",
                         help="do not generate a LAN bearer token (only for generic public APKs)")
     args = parser.parse_args()
@@ -71,6 +75,8 @@ def main():
         "mqttTopic": topic,
         "lanUrl": lan_url,
         "bridgeToken": bridge_token,
+        "grokCloudUrl": args.grok_cloud_url or existing.get("grokCloudUrl") or "",
+        "wbCloudUrl": args.wb_cloud_url or existing.get("wbCloudUrl") or "",
     }
     with open(CONFIG, "w", encoding="utf-8") as f:
         json.dump(config, f, ensure_ascii=False, indent=2)
@@ -84,10 +90,13 @@ final class LocalConfig {
     static final int MQTT_PORT = %d;
     static final String MQTT_TOPIC = %s;
     static final String BRIDGE_TOKEN = %s;
+    static final String GROK_CLOUD_URL = %s;
+    static final String WB_CLOUD_URL = %s;
     private LocalConfig() {}
 }
 """ % (json.dumps(lan_url), json.dumps(args.mqtt_host), args.mqtt_port,
-       json.dumps(topic), json.dumps(bridge_token))
+       json.dumps(topic), json.dumps(bridge_token),
+       json.dumps(payload.get("grokCloudUrl") or ""), json.dumps(payload.get("wbCloudUrl") or ""))
     with open(LOCAL_CONFIG_JAVA, "w", encoding="utf-8", newline="") as f:
         f.write(java)
 

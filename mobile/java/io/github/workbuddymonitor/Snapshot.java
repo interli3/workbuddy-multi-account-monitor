@@ -26,6 +26,10 @@ public class Snapshot {
     public boolean ok;
     public long ts;
     public boolean online;
+    /** 数据来自云端直读（电脑不在）：与 online 区分，避免被当成过期快照。 */
+    public boolean cloudOnline;
+    /** 云端 /wb 或 /grok 最近一次成功读取的时间。电脑离线时用来显示“云端数据多久前”。 */
+    public long cloudTs;
     public List<Account> accounts = new ArrayList<Account>();
     public double totalBalance;
     public double totalUsedToday;
@@ -33,6 +37,9 @@ public class Snapshot {
     public int activeCount;
     public int signedCount;
     public boolean cloud;
+
+    // ---- Grok Bot 双号周额度（云端直读优先，AP01 缓存兜底）----
+    public Grok grok = new Grok();
 
     // ---- 本机执行任务 / 流水 ----
     public List<Task> tasks = new ArrayList<Task>();
@@ -104,6 +111,84 @@ public class Snapshot {
         }
     }
 
+    // ================= Grok Bot 周额度 =================
+    public static class GrokAccount {
+        public String id = "";
+        public String name = "";
+        public String status = "unavailable";
+        public double used_percent = -1;
+        public double remaining_percent = -1;
+        public String resets_at = "";
+        public double credits_usd = 0;
+        public String checked_at = "";
+        public String data_time = "";
+        public long age_s = 0;
+        public boolean possibly_stale = true;
+        public String source = "";
+        public String reason = "";
+
+        public boolean live() { return "live".equals(status) && used_percent >= 0; }
+
+        public static GrokAccount from(JSONObject o) {
+            GrokAccount g = new GrokAccount();
+            g.id = o.optString("id", "");
+            g.name = o.optString("name", "");
+            g.status = o.optString("status", "unavailable");
+            g.used_percent = o.optDouble("used_percent", -1);
+            g.remaining_percent = o.optDouble("remaining_percent", -1);
+            g.resets_at = o.optString("resets_at", "");
+            g.credits_usd = o.optDouble("credits_usd", 0);
+            g.checked_at = o.optString("checked_at", "");
+            g.data_time = o.optString("data_time", g.checked_at);
+            g.age_s = o.optLong("age_s", 0);
+            g.possibly_stale = o.optBoolean("possibly_stale", true);
+            g.source = o.optString("source", "");
+            g.reason = o.optString("reason", "");
+            return g;
+        }
+
+        public JSONObject toJson() throws Exception {
+            JSONObject x = new JSONObject();
+            x.put("id", id); x.put("name", name); x.put("status", status);
+            x.put("used_percent", used_percent); x.put("remaining_percent", remaining_percent);
+            x.put("resets_at", resets_at); x.put("credits_usd", credits_usd);
+            x.put("checked_at", checked_at); x.put("data_time", data_time);
+            x.put("age_s", age_s); x.put("possibly_stale", possibly_stale);
+            x.put("source", source); x.put("reason", reason);
+            return x;
+        }
+    }
+
+    public static class Grok {
+        public String status = "unavailable";
+        public String source = "";
+        public String checked_at = "";
+        public List<GrokAccount> accounts = new ArrayList<GrokAccount>();
+
+        public static Grok from(JSONObject o) {
+            Grok g = new Grok();
+            if (o == null) return g;
+            g.status = o.optString("status", "unavailable");
+            g.source = o.optString("source", "");
+            g.checked_at = o.optString("checked_at", "");
+            JSONArray aa = o.optJSONArray("accounts");
+            if (aa != null) for (int i = 0; i < aa.length(); i++) {
+                try { g.accounts.add(GrokAccount.from(aa.getJSONObject(i))); }
+                catch (Exception ignore) { }
+            }
+            return g;
+        }
+
+        public JSONObject toJson() throws Exception {
+            JSONObject x = new JSONObject();
+            x.put("status", status); x.put("source", source); x.put("checked_at", checked_at);
+            JSONArray aa = new JSONArray();
+            for (GrokAccount a : accounts) aa.put(a.toJson());
+            x.put("accounts", aa);
+            return x;
+        }
+    }
+
     // ================= 任务 =================
     public static class Task {
         public String id = "";
@@ -170,12 +255,15 @@ public class Snapshot {
             r.ok = o.optBoolean("ok", true);
             r.ts = o.optLong("ts", System.currentTimeMillis());
             r.online = o.optBoolean("online", true);
+            r.cloudOnline = o.optBoolean("cloudOnline", false);
+            r.cloudTs = o.optLong("cloudTs", 0L);
             r.totalBalance = o.optDouble("totalBalance", 0d);
             r.totalUsedToday = o.optDouble("totalUsedToday", 0d);
             r.accountCount = o.optInt("accountCount", 0);
             r.activeCount = o.optInt("activeCount", 0);
             r.signedCount = o.optInt("signedCount", 0);
             r.cloud = o.optBoolean("cloud", false);
+            r.grok = Grok.from(o.optJSONObject("grok"));
 
             r.running = o.optInt("running", 0);
             r.waiting = o.optInt("waiting", 0);
@@ -204,12 +292,15 @@ public class Snapshot {
             o.put("ok", ok);
             o.put("ts", ts);
             o.put("online", online);
+            o.put("cloudOnline", cloudOnline);
+            o.put("cloudTs", cloudTs);
             o.put("totalBalance", totalBalance);
             o.put("totalUsedToday", totalUsedToday);
             o.put("accountCount", accountCount);
             o.put("activeCount", activeCount);
             o.put("signedCount", signedCount);
             o.put("cloud", cloud);
+            o.put("grok", grok.toJson());
             o.put("running", running);
             o.put("waiting", waiting);
             o.put("totalUsed", totalUsed);

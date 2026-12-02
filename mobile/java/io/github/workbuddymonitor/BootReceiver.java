@@ -4,9 +4,11 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
+import io.github.workbuddymonitor.ds.DsPrefs;
 import io.github.workbuddymonitor.ds.DsRefreshTask;
 import io.github.workbuddymonitor.ds.DsScheduler;
 import io.github.workbuddymonitor.ds.DsWidgets;
+import io.github.workbuddymonitor.ds.Stats;
 
 public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) {
@@ -17,6 +19,13 @@ public class BootReceiver extends BroadcastReceiver {
         try {
             DsScheduler.schedule(c);
             WbWidget.renderAllFromCache(c);
+            DsPrefs p = new DsPrefs(c);
+            if (p.hasKey()) {
+                Stats st = DsRefreshTask.cached(c);
+                if (st == null || !st.hasData || DsWidgets.isStale(c, st, p)) {
+                    DsRefreshTask.run(c, null);
+                }
+            }
         } catch (Throwable t) {
             android.util.Log.w("wbmon", "ds boot schedule skipped: " + t, t);
         }

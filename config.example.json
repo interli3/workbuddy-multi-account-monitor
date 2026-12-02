@@ -3,5 +3,7 @@
   "mqttPort": 1883,
   "mqttTopic": "",
   "lanUrl": "http://192.168.1.100:8791",
-  "bridgeToken": "replace-with-a-long-random-value"
+  "bridgeToken": "replace-with-a-long-random-value",
+  "grokCloudUrl": "",
+  "wbCloudUrl": ""
 }

@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.widget.ImageButton;
@@ -21,6 +22,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * Liquid Glass 多账号控制台：核心用量固定展示，概览/账户/记录分区切换。
@@ -53,6 +55,8 @@ public class MainActivity extends Activity {
     private TextView tvActiveCount, tvAccCount, tvFlowCount, tvFlowAllCount, tvRecentCount, tvInsightCount, tvFootNote;
     private TextView tabOverview, tabAccounts, tabHistory, tabDeepSeek;
     private LinearLayout boxInsight, boxInsightHead, boxInsightPanel, boxHealthAccounts, boxActive, boxAccounts, boxFlow, boxFlowAll, boxRecent;
+    /** Grok 双号周额度卡片容器：按 snapshot.grok.accounts 动态生成，账号不写死 */
+    private LinearLayout boxGrok;
     private LinearLayout pageOverview, pageAccounts, pageHistory;
     /** DeepSeek 余额页的根容器（第 4 个 Tab） */
     private LinearLayout pageDeepSeek;
@@ -119,6 +123,7 @@ public class MainActivity extends Activity {
         boxFlow = findViewById(R.id.boxFlow);
         boxFlowAll = findViewById(R.id.boxFlowAll);
         boxRecent = findViewById(R.id.boxRecent);
+        boxGrok = findViewById(R.id.boxGrok);
         tvInsightCount = findViewById(R.id.tvInsightCount);
         tvActiveCount = findViewById(R.id.tvActiveCount);
         tvAccCount = findViewById(R.id.tvAccCount);
@@ -175,6 +180,7 @@ public class MainActivity extends Activity {
 
         tvGreet.setText("用量中心");
         renderCache();
+        setupPullToRefresh();
         load();
 
         // 从 DeepSeek 小组件 / 通知进来时直接落到第 4 个 Tab
@@ -220,10 +226,12 @@ public class MainActivity extends Activity {
         tvGreet.setText("用量中心");
         ui.removeCallbacks(tick);
         ui.removeCallbacks(fresh);
+        // 从离线回到前台（或电脑刚恢复）时马上再拉一次，不要干等到下一个 15–30 秒节拍。
+        if (lastSnap == null || !lastSnap.online) {
+            load();
+        }
         ui.postDelayed(tick, Math.max(Store.interval(this), 15_000L));
         ui.post(fresh);
-        // 回到前台时同步刷新 DeepSeek 页（只读缓存；联网刷新由它自己的节拍控制）
-        if (dsPage != null) dsPage.render();
         // 每次打开 App 都重新武装后台刷新链。
         // 历史上刷新链只在"拉取成功""开机""覆盖安装"时才续期，一旦被系统打断，
         // 小组件会永久停在旧快照上；这里让"打开 App"成为无条件自愈动作。
@@ -231,11 +239,16 @@ public class MainActivity extends Activity {
             Scheduler.schedule(this);
         } catch (Throwable ignore) {
         }
-        // DeepSeek 那条刷新链同理必须自愈：am force-stop / 系统清理会把闹钟一起清掉，
-        // 只在设置里排一次程的话，采样会永久停摆（与宿主同一类历史事故）。
-        try {
-            io.github.workbuddymonitor.ds.DsScheduler.schedule(this);
-        } catch (Throwable ignore) {
+        // DeepSeek：force-stop / 覆盖安装会清掉闹钟。若这里只把闹钟排到「现在+15 分钟」，
+        // 而打开 App 本身又会反复后推闹钟，过期数据会一直挂着「已过期」。
+        // 数据已过期或还没有样本时，立刻走与切到 DeepSeek 页相同的联网自愈；
+        // 新鲜时 onShown 只会重绘缓存并续期闹钟。
+        if (dsPage != null) dsPage.onShown();
+        else {
+            try {
+                io.github.workbuddymonitor.ds.DsScheduler.schedule(this);
+            } catch (Throwable ignore) {
+            }
         }
     }
 
@@ -274,6 +287,27 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** 在页面顶部下拉触发刷新（不引入 AndroidX SwipeRefresh，外观不变）。 */
+    private void setupPullToRefresh() {
+        if (mainScroll == null) return;
+        mainScroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        mainScroll.setOnTouchListener(new View.OnTouchListener() {
+            float startY = -1f;
+            public boolean onTouch(View v, MotionEvent ev) {
+                int act = ev.getActionMasked();
+                if (act == MotionEvent.ACTION_DOWN) {
+                    startY = mainScroll.getScrollY() <= 0 ? ev.getY() : -1f;
+                } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                    if (startY >= 0f && mainScroll.getScrollY() <= 0 && ev.getY() - startY > 160f) {
+                        load();
+                    }
+                    startY = -1f;
+                }
+                return false;
+            }
+        });
+    }
+
     private void load() {
         if (fetching) return;
         fetching = true;
@@ -309,18 +343,28 @@ public class MainActivity extends Activity {
             tvStatus.setText(R.string.lbl_no_data);
             return;
         }
-        dataTs = s.ts > 0 ? s.ts : System.currentTimeMillis();
-
-        // 过期判定：离线（走缓存）或时间戳太旧，都不允许把旧数字当实时值展示。
-        final boolean stale = !s.online || s.isStale(Store.staleMs(this));
+        final boolean pcOnline = s.online;
+        final boolean cloudOnly = s.cloudOnline && !pcOnline;
+        // 过期：电脑不在且云端也没有可用数据。云端在线时不要拿电脑快照的旧 ts 把余额判成过期。
+        final boolean stale = !pcOnline && !s.cloudOnline;
         staleData = stale;
+        dataTs = cloudOnly && s.cloudTs > 0 ? s.cloudTs
+                : (s.ts > 0 ? s.ts : System.currentTimeMillis());
 
-        dotStatus.setBackgroundResource(stale ? R.drawable.dot_off : R.drawable.dot_live);
-        tvStatus.setText(stale ? getString(R.string.lbl_offline) : getString(R.string.lbl_online));
+        if (cloudOnly) {
+            dotStatus.setBackgroundResource(R.drawable.dot_cloud);
+            tvStatus.setText("电脑离线 · 云端数据");
+        } else if (stale) {
+            dotStatus.setBackgroundResource(R.drawable.dot_off);
+            tvStatus.setText(R.string.lbl_offline);
+        } else {
+            dotStatus.setBackgroundResource(R.drawable.dot_live);
+            tvStatus.setText(R.string.lbl_online);
+        }
         updateFresh();
 
-        tvCloudTag.setText(stale ? "数据过期" : (s.cloud ? "实时" : "本地"));
-        tvCloudTag.setTextColor(stale ? C_WARN : C_ACCENT);
+        tvCloudTag.setText(stale ? "数据过期" : (cloudOnly ? "云端" : (s.cloud ? "实时" : "本地")));
+        tvCloudTag.setTextColor(stale ? C_WARN : (cloudOnly ? 0xFFFFC48A : C_ACCENT));
 
         // 余额大卡
         animateBalance(s.totalBalance);
@@ -335,9 +379,8 @@ public class MainActivity extends Activity {
         if (privacy) {
             tvUsedToday.setText(MASK);
             tvUsedToday.setTextColor(C_FAINT);
-        } else if (stale) {
-            // 数据已过期：宁可显示"未知"，也不显示一个与真实不符的数字。
-            // （历史事故：界面长期显示 35.2，真实应为 102.94，用户据此判断"数字是错的"。）
+        } else if (stale || cloudOnly) {
+            // 数据已过期或只有云端余额（无本机今日消耗口径）：宁可显示"—"，不用旧数字冒充实时值。
             tvUsedToday.setText("—");
             tvUsedToday.setTextColor(C_WARN);
         } else {
@@ -347,6 +390,9 @@ public class MainActivity extends Activity {
         double[] rw = runway(s);
         if (privacy) {
             tvRunway.setText("");
+        } else if (stale || cloudOnly) {
+            tvRunway.setText("—");
+            tvRunway.setTextColor(C_FAINT);
         } else if (rw != null) {
             tvRunway.setText("按最近速度约可用 " + (rw[1] >= 10 ? String.valueOf((int) rw[1])
                     : String.format(Locale.US, "%.1f", rw[1])) + " 天");
@@ -362,6 +408,7 @@ public class MainActivity extends Activity {
         renderAccounts(s);
         renderFlow(s);
         renderRecent(s);
+        renderGrok(s);
 
         String errLine = lastErr.replace('\n', ' ');
         tvFootNote.setText((stale ? "数据未刷新（" + fmtAgo(s.ageMs()) + "）"
@@ -877,7 +924,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < n; i++) {
             Snapshot.Flow it = f.get(i);
             String right = privacy ? MASK : ("-" + fmtNum(Math.abs(it.delta)));
-            // 主文案前标注归属账号（如「某账号 · 自动签到咨询」），
+            // 主文案前标注归属账号（如「账号 A · 某条咨询标题」），
             // 账号名放在最前，标题再长截断也能一眼看出这是哪个账号的变动。
             String main;
             if (it.account.length() > 0) {
@@ -924,6 +971,85 @@ public class MainActivity extends Activity {
         if ("failed".equals(st)) return getString(R.string.st_failed);
         if ("stopped".equals(st)) return getString(R.string.st_stopped);
         return getString(R.string.st_idle);
+    }
+
+    // ==================== Grok Bot 双号周额度 ====================
+
+    private long grokParseMs(String iso) {
+        if (iso == null || iso.length() == 0) return 0;
+        try { return java.time.OffsetDateTime.parse(iso).toInstant().toEpochMilli(); }
+        catch (Exception ignore) { }
+        try {
+            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US);
+            return f.parse(iso).getTime();
+        } catch (Exception e) { return 0; }
+    }
+
+    private String grokBeijing(String iso, String pattern) {
+        long ms = grokParseMs(iso);
+        if (ms <= 0) return "未知";
+        SimpleDateFormat f = new SimpleDateFormat(pattern, Locale.CHINA);
+        f.setTimeZone(TimeZone.getTimeZone("Asia/Shanghai"));
+        return f.format(new Date(ms));
+    }
+
+    private String grokAge(long seconds) {
+        if (seconds < 60) return "刚刚";
+        if (seconds < 3600) return (seconds / 60) + "分钟前";
+        return (seconds / 3600) + "小时前";
+    }
+
+    /** 按 grok.accounts 逐条渲染，账号不写死：以后加号只改云端配置。 */
+    private void renderGrok(Snapshot s) {
+        boxGrok.removeAllViews();
+        List<Snapshot.GrokAccount> list = (s == null || s.grok == null) ? null : s.grok.accounts;
+        if (list == null || list.isEmpty()) {
+            addEmpty(boxGrok, "暂无 Grok 数据");
+            return;
+        }
+        for (Snapshot.GrokAccount g : list) {
+            View v = LayoutInflater.from(this).inflate(R.layout.item_grok, boxGrok, false);
+            ((TextView) v.findViewById(R.id.grokName)).setText(g.name);
+            TextView used = v.findViewById(R.id.grokUsed);
+            View fill = v.findViewById(R.id.grokFill);
+            View rest = v.findViewById(R.id.grokRest);
+            TextView reset = v.findViewById(R.id.grokReset);
+            TextView credits = v.findViewById(R.id.grokCredits);
+            TextView time = v.findViewById(R.id.grokTime);
+            TextView stale = v.findViewById(R.id.grokStale);
+
+            if (g.live()) {
+                // 一律显示「剩余」：剩余 = 100 - 已用，进度条满条 = 剩余 100%。
+                double remain = Math.round((100.0 - g.used_percent) * 10) / 10.0;
+                if (remain < 0) remain = 0;
+                if (remain > 100) remain = 100;
+                used.setText(String.format(Locale.CHINA, "%.1f%%", remain));
+                used.setTextColor(remain < 10 ? C_DANGER : (remain < 20 ? C_WARN : C_ACCENT_DEEP));
+                int pct = (int) Math.round(remain);
+                fill.setVisibility(View.VISIBLE);
+                fill.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, pct)));
+                rest.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, 100 - pct)));
+                reset.setText("重置 " + grokBeijing(g.resets_at, "MM-dd HH:mm"));
+                credits.setText(privacy ? "额外 " + MASK : "额外 $" + String.format(Locale.CHINA, "%.2f", g.credits_usd));
+                String dt = g.data_time.length() > 0 ? g.data_time : g.checked_at;
+                time.setText("数据 " + grokBeijing(dt, "HH:mm") + (g.age_s > 0 ? " · " + grokAge(g.age_s) : ""));
+                stale.setText(g.possibly_stale ? "可能过期" : "");
+            } else {
+                // 离线 / 无数据：一律 "—"，绝不拿旧数字冒充实时值（三条红线）
+                used.setText("—");
+                used.setTextColor(C_DANGER);
+                fill.setVisibility(View.GONE);
+                reset.setText("重置 —");
+                credits.setText("额外 —");
+                time.setText("数据 —");
+                stale.setText("");
+            }
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(10);
+            boxGrok.addView(v, lp);
+        }
     }
 
     // ==================== 通用小部件 ====================

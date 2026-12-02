@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@drawable/bg_liquid_glass"
+    android:padding="16dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/grokName" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:text="Grok" android:textColor="@color/text"
+            android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="end">
+            <TextView android:id="@+id/grokUsedLabel" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="本周剩余"
+                android:textColor="@color/text_faint" android:textSize="10.5sp" />
+            <TextView android:id="@+id/grokUsed" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="—" android:textColor="@color/accent_deep" android:textSize="25sp"
+                android:textStyle="bold" android:fontFeatureSettings="tnum" android:includeFontPadding="false" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="9dp"
+        android:layout_marginTop="11dp" android:orientation="horizontal"
+        android:background="@drawable/bg_grok_track">
+        <View android:id="@+id/grokFill" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:background="@drawable/bg_grok_progress" />
+        <View android:id="@+id/grokRest" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:background="@color/transparent" />
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/grokReset" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:text="" android:textColor="@color/text_dim"
+            android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/grokCredits" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="" android:textColor="@color/warn" android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/grokTime" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:text="" android:textColor="@color/text_faint"
+            android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/grokStale" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="" android:textColor="@color/danger" android:textSize="11sp" android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>
